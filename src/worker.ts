@@ -56,10 +56,21 @@ function decode(data: { data: Uint8ClampedArray, width: number, height: number }
         return;
     }
 
+    // jsQR leaves a byte segment's text empty if it isn't valid UTF-8.
+    // Decode just that segment as ISO-8859-1, preserving the other segments.
+    let text = '';
+    for (const chunk of result.chunks) {
+        if (chunk.type === 'byte' && !chunk.text) {
+            text += String.fromCharCode(...chunk.bytes);
+        } else if (chunk.text) {
+            text += chunk.text;
+        }
+    }
+
     (self as unknown as Worker).postMessage({
         id: requestId,
         type: 'qrResult',
-        data: result.data,
+        data: text,
         // equivalent to cornerPoints of native BarcodeDetector
         cornerPoints: [
             result.location.topLeftCorner,

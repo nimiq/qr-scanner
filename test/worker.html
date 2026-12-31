@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>QR scanner worker tests</title>
+<pre id="results"></pre>
+<script type="module">
+    import QrScanner from '../qr-scanner.min.js';
+    import { createWorker } from '../qr-scanner-worker.min.js';
+
+    // Serve the repository root over HTTP after building and open this page.
+    // QR fixtures generated with segno.make_qr(payload, error='L', boost_error=False).png_data_uri(scale=5).
+    const cases = [
+        ['Latin-1 (DC)', 'Ü',
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJEAAACRAQAAAADro2eOAAAAzUlEQVR42u2WMQ6DMBAEN6Gg9BP8k+RjSI7Ex/BP/ASXFBaXPUNHGW2SgisstIVH67s9ATvVC5f2S60CuNls48KPkdod5/pEc0YyyzUVy4SqGBPGTB8EISoZ3YeYYc1BOkY6nknZD5+rOkXlXO3V/Pp9njU+aGEwPMJcZAx22t9qCy2KGAz7isDjSZCK0YB+/QYdw8oKpOI+pHPFnPti1PXc88HGL8GKMudsvNRH34mDKWf3ewx4PiBj9L07mDIfx97tPmDKvXv9S/2F9gYL3dvp4Af3pgAAAABJRU5ErkJggg=='],
+        ['UTF-8 (C3 9C)', 'Ü',
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJEAAACRAQAAAADro2eOAAAAzklEQVR42u1WMQ6DMBAzZcjIE/KT8LFIIPVjzU94AmMGpKvvUCfGymoHbkCRF8tn+wTsMitu7JfYDmCw55ZefCRiD1znG8w5FrPmbI2kKo6K1PZx4wdZycFdmZzjyFId4QetUPrhudprVuYqxj3/5FmiI8erDzTFVDq2XlCzNSkHY0s/mDAZx5ExOxVLosoV69eBkdkNMdJc9TKx7Mp+kAPTARP23IkKoiTKu+s6tDdxjX7IdnXqYGy5NeXdPY+vTkfkaol+SO/u/S/1H9gbeWvi1rBhaiMAAAAASUVORK5CYII='],
+        ['Latin-1 between numeric segments', '12345Ü67890',
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJEAAACRAQAAAADro2eOAAAAzUlEQVR42u1WMQ6EMAwL16Fjn5Cf8DKkIvEx+pM+oSMDwpf0jonxZB0DGao2i+U4tiq41CxP75+9JiIDlhpXu0TrveRav/QcIwPF0YqBsjAmiaWFaocoE8NmBTrGrlQeXQ+TgqmH71WblLlXvVzzc58pPLTftsFEIWFgFxnTAqyJpgdm7Zr7i8Wj5YrDeTgazx+eV4hHQqXuVa7bOTqaP7JnyUTNXR/Y+BWFlrsfHuTcNX9IqFQewezXD6Yeaj6flbtX6ANj+uP5S92j9wYf7+AxP9TM3wAAAABJRU5ErkJggg=='],
+    ];
+
+    const worker = createWorker();
+    try {
+        for (const [label, expected, image] of cases) {
+            const { data } = await QrScanner.scanImage(image, { qrEngine: worker, returnDetailedScanResult: true });
+            if (data !== expected) {
+                throw new Error(`${label}: expected "${expected}", got "${data}"`);
+            }
+            document.querySelector('#results').textContent += `PASS: ${label}\n`;
+        }
+    } finally {
+        worker.terminate();
+    }
+</script>
